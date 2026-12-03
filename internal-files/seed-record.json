@@ -1,0 +1,129 @@
+{
+  "repoName": "shop-subscriptionbox",
+  "lane": "shop",
+  "productName": "SubscriptionBox",
+  "displayTitle": "SubscriptionBox - Tiffin/Subscriptions Admin",
+  "sourceFolder": "nestlancer-documentation/projects/22-subscriptionbox",
+  "stage": "planning",
+  "seedStatus": "not_seeded",
+  "notes": [
+    "Copied from the planning pack. No quote has been issued, no payment has been received, and no delivery has been accepted.",
+    "Request budget on the studio API is paise. Quote line items are rupees. Payment amounts are paise.",
+    "Assign a real Nestlancer client account before writing seed JSON. Do not mark this project completed in seed until handover evidence exists."
+  ],
+  "request": {
+    "title": "SubscriptionBox - Tiffin/Subscriptions Admin",
+    "description": "Tiffin services manage on WhatsApp. The original business claims are supplied assumptions, not independently validated market statistics.",
+    "buildConcept": "Weekly tiffin subscription, skip/pause, delivery route.",
+    "intendedBuyer": "Tiffin / Milk / Water Delivery",
+    "clientAccount": null,
+    "category": "ecommerce",
+    "currency": "INR",
+    "budget": {
+      "proposedRupees": 16000,
+      "proposedPaise": 1600000,
+      "minPaise": 1600000,
+      "maxPaise": 1600000,
+      "flexible": false
+    },
+    "requirements": [
+      "F1: Manage one service area's daily subscription plans.",
+      "F2: Record prepaid/manual subscription payments.",
+      "F3: Allow skip/pause before a configurable cutoff.",
+      "F4: Export daily delivery list grouped by locality."
+    ],
+    "timeline": null
+  },
+  "quote": {
+    "status": "not_issued",
+    "currency": "INR",
+    "taxPercentage": null,
+    "taxNote": "Tax treatment is unconfirmed. Hosting, domains, messaging, API fees and payment transaction fees are excluded and paid by the client.",
+    "totalRupees": 16000,
+    "totalPaise": 1600000,
+    "pilotLabel": "single-business MVP",
+    "lineItems": [
+      {
+        "description": "Brief, prototype and provider feasibility",
+        "quantity": 1,
+        "unitPriceRupees": 3200,
+        "unitPricePaise": 320000
+      },
+      {
+        "description": "Implement the approved pilot workflow",
+        "quantity": 1,
+        "unitPriceRupees": 8800,
+        "unitPricePaise": 880000
+      },
+      {
+        "description": "Acceptance tests and defect corrections",
+        "quantity": 1,
+        "unitPriceRupees": 2400,
+        "unitPricePaise": 240000
+      },
+      {
+        "description": "Deployment instructions and handover",
+        "quantity": 1,
+        "unitPriceRupees": 1600,
+        "unitPricePaise": 160000
+      }
+    ],
+    "schedule": {
+      "label": "50/50",
+      "advance": {
+        "when": "accepted quote/agreement",
+        "rupees": 8000,
+        "paise": 800000
+      },
+      "final": {
+        "when": "agreed final review gate",
+        "rupees": 8000,
+        "paise": 800000
+      }
+    },
+    "revisionsIncluded": null,
+    "requiresContract": null,
+    "validUntil": null,
+    "excludedScope": "Automated route optimization, driver app, production auto-debit, multiple cities. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification."
+  },
+  "delivery": {
+    "status": "not_started",
+    "truthfulDescription": "proposed SubscriptionBox pilot for Tiffin / Milk / Water Delivery",
+    "gates": [
+      {
+        "id": "M1",
+        "name": "M1 — scope feasibility",
+        "evidence": "F1 inputs, sample data, access/permissions and provider sandbox success",
+        "clientApproval": "Owner approves bounded scope and baseline fixtures",
+        "status": "pending"
+      },
+      {
+        "id": "M2",
+        "name": "M2 — reviewable pilot",
+        "evidence": "Demonstrate F1–F4 and failure handling on staging",
+        "clientApproval": "Owner reviews artifacts and requests in-scope corrections",
+        "status": "pending"
+      },
+      {
+        "id": "M3",
+        "name": "M3 — handover",
+        "evidence": "Acceptance tests, repository/export, deployment instructions and restore evidence",
+        "clientApproval": "Named signatory records final acceptance",
+        "status": "pending"
+      }
+    ],
+    "goNoGo": [
+      "No route optimization promise.",
+      "Recurring billing requires mandate approval.",
+      "Cutoff and credit rules need written agreement."
+    ],
+    "repositoryUrl": null,
+    "deploymentUrl": null,
+    "acceptance": {
+      "signatory": null,
+      "date": null
+    },
+    "paymentsReceived": [],
+    "finalDelivery": null
+  }
+}
