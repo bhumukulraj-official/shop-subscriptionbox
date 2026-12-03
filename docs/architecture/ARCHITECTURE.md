@@ -1,41 +1,54 @@
 # Architecture — SubscriptionBox
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹29,500 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Decision records are in `adr/`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹29,500 envelope realistic. The list originally suggests: `Next.js, Node.js, Razorpay Subscription`. Select maintained supported versions during implementation; do not freeze Next.js 14 or particular AI model names merely because the idea list mentions them.
 
-Modules: identity/configuration → subscriber, plan, delivery → provider adapters → audit/error handling. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with server-side domain modules.** Modules: operator/subscriber identity → service area/plans → prepaid/manual payment/receipt → subscription/paid period/credits → cutoff-based skip/pause/schedule → locality-grouped delivery export → audit. Every mutation passes server-side validation and service/subscriber scope authorization. No payment gateway, auto-debit, route optimizer, driver app or multi-city module exists.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: plan/payment → active subscription/paid period → versioned schedule/cutoff evaluation → skip/pause/credit events → daily scheduled deliveries → locality-grouped export. Schedule and export are synchronous/idempotent at this scope. No external provider call occurs.
 
-## Conceptual data model
-- `Plan(pricePaise,frequency)`
-- `Subscription(customerId,planId,start,end,status)`
-- `Delivery(subscriptionId,date,status)`
-- `Skip(subscriptionId,date)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `ServiceArea(id,businessId,name,localities,status)` — Operator read/write; Subscriber read approved; Worker read.
+- `Plan(id,businessId,serviceAreaId,name,frequency,priceMinor,currency,deliveryDays,status,version)` — Operator read/write; Subscriber read active; Worker read.
+- `Subscriber(id,businessId,name,contactRef,locality,address,status)` — Operator read/write; Subscriber read/update own permitted fields; Worker read.
+- `Subscription(id,subscriberId,planId,status,paidThrough,credits,version)` — Operator read/write; Subscriber read own; Worker read/compute.
+- `Receipt(id,businessId,subscriptionId,amountMinor,currency,paymentReference,receivedAt,status,createdBy)` — Operator read/write; Subscriber read own; Worker read. Unique business + payment reference.
+- `Delivery(id,subscriptionId,serviceDate,locality,status,scheduleVersion)` — Operator read/write/mark delivered; Subscriber read own; Worker create/update. Unique subscription + service date.
+- `SkipPauseEvent(id,subscriptionId,action,dateRange,reason,actor,cutoffVersion,createdAt)` — Operator read/override; Subscriber read/create own; Worker read.
+- `CreditLedger(id,subscriptionId,sourceType,sourceId,amount,ruleVersion,createdAt)` — Operator read; Subscriber read own; Worker create. Append-only.
+- `ExportBatch(id,businessId,serviceDate,exportNumber,status,fileKey,createdBy,createdAt)` — Operator read/create; Worker render. Unique export ID/number.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Operator read; service append. Redact subscriber/payment/address fields.
+
+All entities carry stable IDs, business scope and created/updated timestamps. Money is integer minor units with currency. Schedules/credits/exports are versioned and idempotent. Exact constraints/retention are implemented after SB-01 to SB-06 close.
 
 ## State flow and invariants
-`active → paused → resumed_or_expired;scheduled → skipped_or_delivered`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+Subscription: `active → paused → resumed_or_expired`; delivery: `scheduled → skipped_or_delivered`
+
+- Valid prepaid/manual payment activates/extends `active` under SB-01/SB-05; expiry moves to `resumed_or_expired` with `expired` when no paid period remains.
+- Subscriber pause before cutoff: `active → paused`; resume: `paused → resumed_or_expired` with `resumed` and schedule regeneration under SB-03.
+- Delivery scheduling creates `scheduled`; skip before cutoff: `scheduled → skipped_or_delivered` with `skipped` and credit effect under SB-02. Delivered is marked by the operator under SB-04.
+- Pause/skip after cutoff is rejected unless an operator override with reason is approved; overrides are audited.
+- Daily export includes only `scheduled` deliveries for the date/service area, grouped by locality. Skipped/paused/expired records are excluded and counted in the export summary if approved.
+- Re-running schedule/export for the same subscription/date/version is idempotent and does not duplicate deliveries or export batches.
+
+Reject invalid transitions and stale versions. A failed payment/schedule/export leaves the prior state unchanged and visible for retry.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-service scope. Every plan, subscriber, subscription, payment, delivery and export query checks service and subscriber ownership; anonymous access is limited to explicitly published plan fields.
+- Use one maintained auth mechanism with secure sessions. Operators manage; subscribers read own and request own skip/pause; worker cannot approve payments, change plans or override cutoff.
+- Validate plans/prices, payment references, cutoff/time zone, skip/pause dates and export fields; parameterize database access. Escape spreadsheet formulas.
+- Record audit for plans, payments, subscriptions, skip/pause/credits, deliveries, exports and denied attempts. Keep addresses/payment references out of logs/public pages.
+- Use synthetic subscribers until production approval. Agree retention/backup and offboarding before live subscriber/address data.
 
 ## Product-specific safety / design decisions
-- No route optimization promise.
-- Recurring billing requires mandate approval.
-- Cutoff and credit rules need written agreement.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- One service area and approved localities; no multi-city or route-optimization claim.
+- Payments are prepaid/manual records with unique references; no auto-debit or payment verification.
+- Cutoff, pause and credit effects are versioned and auditable; operator overrides require reason.
+- Daily exports include only active scheduled deliveries, grouped by locality; skipped/paused/expired are excluded.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `adr/`.

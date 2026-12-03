@@ -1,6 +1,6 @@
 # Scope and commercial plan — SubscriptionBox
 
-**Approved scope and budget.** Price: **₹29,500**. Scope changes need a written change request.
+**Proposed bounded pilot, pending client acceptance.** Price: **₹29,500**. Scope changes need a written change request. The original request remains in `internal-files/request.md`; this file records the recommended pilot boundary after the delivery review.
 
 ## Included pilot
 1. **F1:** Manage one service area's daily subscription plans.

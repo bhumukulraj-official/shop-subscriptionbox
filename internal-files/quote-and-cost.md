@@ -28,8 +28,13 @@ Quote line items on the studio API use rupees.
 Automated route optimization, driver app, production auto-debit, multiple cities. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
 
 ## Still open before a quote is sent
-- Tax inclusive or exclusive
-- Revisions included
-- Whether a contract signature is required
-- Quote valid-until date
-- Warranty, support, cancellation and IP terms
+
+| Item | Owner | Status | Due gate / build impact |
+|---|---|---|---|
+| SB-01 plan frequency/pricing/delivery days/paid-period activation | Client service operator | Open — blocker | M1; blocks plans/subscriptions |
+| SB-02 cutoff time/time zone/skip/credit/operator override | Client service operator | Open — blocker | M1; blocks skip/credit |
+| SB-03 pause/resume/expiry/schedule regeneration/credit carry-forward | Client service operator | Open — blocker | M1; blocks schedule/credits |
+| SB-04 delivery status/delivered marking/export fields/grouping/retention | Client service operator | Open — blocker | M2; blocks delivery export |
+| SB-05 manual/UPI reference uniqueness/receipt/duplicate/refund | Client service operator + accountant | Open — blocker | M1; blocks payment/receipt |
+| SB-06 locality/service-area limits/subscriber access/fixtures/acceptance signatory | Client owner | Open — blocker | M2/M3; blocks acceptance |
+| SB-07 tax inclusive/exclusive, revisions, contract signature, quote validity, warranty, support, cancellation and IP | Studio lead + Client owner | Open — commercial gate | Blocks quote/contract |
