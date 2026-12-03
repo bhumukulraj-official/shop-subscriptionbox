@@ -23,8 +23,8 @@ Weekly tiffin subscription, skip/pause, delivery route.
 - **F4:** Export daily delivery list grouped by locality.
 
 ## Budget the request would carry
-- Proposed: ₹16,000
-- Same amount in paise for `POST /requests`: 1600000
+- Proposed: ₹29,500
+- Same amount in paise for `POST /requests`: 2950000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set

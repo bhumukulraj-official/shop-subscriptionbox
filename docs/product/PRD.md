@@ -1,6 +1,6 @@
 # Product requirements — SubscriptionBox
 
-Status: approved for build. Budget envelope: ₹16,000.
+Status: approved for build. Budget envelope: ₹29,500.
 
 ## Business problem
 Tiffin services manage on WhatsApp. The original business claims are supplied assumptions, not independently validated market statistics.
